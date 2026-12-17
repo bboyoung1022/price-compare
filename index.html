@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>최저가 찾기</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="최저가">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --bg: #f5f5f7; --card: #fff; --text: #111; --sub: #6b7280; --line: #e5e7eb;
+      --accent: #2563eb; --chip: #e5e7eb; --ok: #15803d; --warn: #9ca3af;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #000; --card: #1c1c1e; --text: #f3f4f6; --sub: #9ca3af; --line: #2c2c2e;
+              --accent: #60a5fa; --chip: #2c2c2e; --ok: #4ade80; --warn: #6b7280; }
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      position: sticky; top: 0; z-index: 10; background: var(--bg);
+      padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 22px; margin: 0 0 10px; }
+    form { display: flex; gap: 8px; }
+    input[type=search] {
+      flex: 1; min-width: 0; font-size: 16px; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card); color: var(--text); outline: none;
+    }
+    input[type=search]:focus { border-color: var(--accent); }
+    button { font: inherit; cursor: pointer; }
+    .search-btn { border: 0; border-radius: 12px; padding: 0 16px; background: var(--accent); color: #fff; font-weight: 600; }
+    .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 0; border-radius: 999px; padding: 7px 11px; background: var(--chip); color: var(--text);
+      font-size: 14px; white-space: nowrap;
+    }
+    .chip[aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 600; }
+    main { padding: 12px 16px 24px; }
+    .hint { color: var(--sub); text-align: center; padding: 32px 0 16px; font-size: 15px; line-height: 1.5; }
+    .section-title { font-size: 13px; color: var(--sub); margin: 4px 0 8px; display: flex; justify-content: space-between; }
+    .section-title button { border: 0; background: none; color: var(--sub); font-size: 13px; padding: 0; }
+    .recent { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .recent button {
+      border: 1px solid var(--line); background: var(--card); color: var(--text);
+      border-radius: 999px; padding: 6px 12px; font-size: 14px;
+    }
+    ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    a.site {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card);
+      border-radius: 14px; color: inherit; text-decoration: none;
+    }
+    a.site:active { opacity: .6; }
+    .logo {
+      width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center;
+      color: #fff; font-weight: 800; font-size: 15px;
+    }
+    .info { flex: 1; min-width: 0; }
+    .name { font-size: 16px; font-weight: 600; }
+    .sortnote { font-size: 12px; margin-top: 2px; }
+    .sortnote.ok { color: var(--ok); }
+    .sortnote.no { color: var(--warn); }
+    .arrow { color: var(--sub); font-size: 20px; }
+    footer { color: var(--sub); font-size: 11px; text-align: center; padding: 8px 16px 20px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>최저가 찾기</h1>
+    <form id="form" role="search">
+      <input id="q" type="search" placeholder="상품명을 입력하세요 (예: 에어팟 프로)" autocomplete="off" enterkeyhint="search" aria-label="검색어">
+      <button class="search-btn" type="submit">검색</button>
+    </form>
+    <div class="chips" role="group" aria-label="정렬">
+      <button class="chip" data-sort="default" aria-pressed="false">기본순</button>
+      <button class="chip" data-sort="low" aria-pressed="true">가격 낮은순</button>
+      <button class="chip" data-sort="high" aria-pressed="false">가격 높은순</button>
+      <button class="chip" data-sort="review" aria-pressed="false">리뷰 많은순</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="intro">
+      <p class="hint">상품명을 검색하면<br>쇼핑몰별 검색 결과로 바로 이동할 수 있어요.</p>
+      <div id="recentBox" hidden>
+        <div class="section-title"><span>최근 검색어</span><button id="clearRecent" type="button">전체 삭제</button></div>
+        <div id="recent" class="recent"></div>
+      </div>
+    </div>
+    <div id="results" hidden>
+      <div class="section-title"><span id="resultTitle"></span></div>
+      <ul id="list"></ul>
+    </div>
+  </main>
+  <footer>각 쇼핑몰의 검색 페이지로 이동합니다.<br>정렬을 지원하지 않는 쇼핑몰은 이동한 페이지에서 직접 정렬하세요.</footer>
+
+  <script>
+    // ───────────────────────────────────────────────
+    // 쇼핑몰 목록: 쇼핑몰을 추가·수정하려면 여기만 고치면 됩니다.
+    //  url:  검색 주소 ({q} 자리에 검색어가 들어감)
+    //  sort: 정렬별로 주소 뒤에 붙일 값. 없으면 그 정렬은 지원하지 않는 것으로 표시
+    // ───────────────────────────────────────────────
+    const SITES = [
+      { name: '쿠팡', color: '#e52528', short: 'C',
+        url: 'https://www.coupang.com/np/search?q={q}',
+        sort: { low: 'sorter=salePriceAsc', high: 'sorter=salePriceDesc' } },
+      { name: '네이버쇼핑', color: '#03c75a', short: 'N',
+        url: 'https://search.shopping.naver.com/search/all?query={q}',
+        sort: { low: 'sort=price_asc', high: 'sort=price_dsc', review: 'sort=review' } },
+      { name: '11번가', color: '#ff0038', short: '11',
+        url: 'https://search.11st.co.kr/Search.tmall?kwd={q}',
+        sort: { low: 'sortCd=L', high: 'sortCd=H' } },
+      { name: 'G마켓', color: '#00b140', short: 'G',
+        url: 'https://browse.gmarket.co.kr/search?keyword={q}', sort: {} },
+      { name: '옥션', color: '#eb1c24', short: 'A',
+        url: 'https://browse.auction.co.kr/search?keyword={q}', sort: {} },
+      { name: 'SSG.COM', color: '#111111', short: 'S',
+        url: 'https://www.ssg.com/search.ssg?target=all&query={q}', sort: {} },
+      { name: '롯데ON', color: '#e60012', short: 'L',
+        url: 'https://www.lotteon.com/search/search/search.ecn?render=search&platform=pc&q={q}', sort: {} },
+      { name: '다나와', color: '#1e64c8', short: 'D',
+        url: 'https://search.danawa.com/dsearch.php?query={q}', sort: {} },
+    ];
+
+    const SORT_LABEL = { default: '기본순', low: '가격 낮은순', high: '가격 높은순', review: '리뷰 많은순' };
+    const RECENT_KEY = 'recentSearches';
+    const $ = (id) => document.getElementById(id);
+    const state = { query: '', sort: localStorage.getItem('sort') || 'low' };
+    if (!SORT_LABEL[state.sort]) state.sort = 'low';
+
+    function buildUrl(site, query, sort) {
+      let url = site.url.replace('{q}', encodeURIComponent(query));
+      const extra = site.sort[sort];
+      if (extra) url += (url.includes('?') ? '&' : '?') + extra;
+      return url;
+    }
+
+    function renderSites() {
+      const list = $('list');
+      list.replaceChildren();
+      for (const site of SITES) {
+        const supported = state.sort === 'default' || Boolean(site.sort[state.sort]);
+        const a = document.createElement('a');
+        a.className = 'site';
+        a.href = buildUrl(site, state.query, state.sort);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+
+        const logo = document.createElement('div');
+        logo.className = 'logo';
+        logo.style.background = site.color;
+        logo.textContent = site.short;
+
+        const info = document.createElement('div');
+        info.className = 'info';
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = site.name;
+        const note = document.createElement('div');
+        note.className = 'sortnote ' + (supported ? 'ok' : 'no');
+        note.textContent = state.sort === 'default' ? '쇼핑몰 기본 정렬'
+          : supported ? `${SORT_LABEL[state.sort]}으로 열기` : '정렬은 이동한 페이지에서 선택';
+
+        const arrow = document.createElement('div');
+        arrow.className = 'arrow';
+        arrow.textContent = '›';
+
+        info.append(name, note);
+        a.append(logo, info, arrow);
+        const li = document.createElement('li');
+        li.append(a);
+        list.append(li);
+      }
+      $('resultTitle').textContent = `'${state.query}' 검색 · ${SORT_LABEL[state.sort]}`;
+      $('results').hidden = false;
+      $('intro').hidden = true;
+    }
+
+    // 최근 검색어 (이 폰에만 저장됨)
+    function getRecent() {
+      try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; }
+    }
+    function addRecent(q) {
+      const list = [q, ...getRecent().filter((x) => x !== q)].slice(0, 10);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    }
+    function renderRecent() {
+      const items = getRecent();
+      $('recentBox').hidden = !items.length;
+      $('recent').replaceChildren(...items.map((q) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = q;
+        b.addEventListener('click', () => search(q));
+        return b;
+      }));
+    }
+
+    function syncUrl() {
+      const p = new URLSearchParams();
+      if (state.query) p.set('q', state.query);
+      p.set('sort', state.sort);
+      history.replaceState(null, '', '?' + p);
+    }
+
+    function setSort(sort) {
+      state.sort = sort;
+      localStorage.setItem('sort', sort);
+      document.querySelectorAll('.chip').forEach((c) =>
+        c.setAttribute('aria-pressed', String(c.dataset.sort === sort)));
+    }
+
+    function search(q) {
+      q = q.trim();
+      if (!q) return;
+      state.query = q;
+      $('q').value = q;
+      $('q').blur(); // 키보드 내리기
+      addRecent(q);
+      syncUrl();
+      renderSites();
+      window.scrollTo(0, 0);
+    }
+
+    $('form').addEventListener('submit', (e) => { e.preventDefault(); search($('q').value); });
+
+    // 검색어를 지우면 처음 화면(최근 검색어)으로
+    $('q').addEventListener('input', () => {
+      if (!$('q').value.trim()) {
+        state.query = '';
+        $('results').hidden = true;
+        $('intro').hidden = false;
+        renderRecent();
+        history.replaceState(null, '', location.pathname);
+      }
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) =>
+      chip.addEventListener('click', () => {
+        setSort(chip.dataset.sort);
+        if (state.query) { syncUrl(); renderSites(); }
+      }));
+
+    $('clearRecent').addEventListener('click', () => {
+      localStorage.removeItem(RECENT_KEY);
+      renderRecent();
+    });
+
+    // 시작
+    const init = new URLSearchParams(location.search);
+    setSort(SORT_LABEL[init.get('sort')] ? init.get('sort') : state.sort);
+    renderRecent();
+    if (init.get('q')) search(init.get('q'));
+  </script>
+</body>
+</html>
