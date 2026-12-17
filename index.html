@@ -16,10 +16,12 @@
     :root {
       --bg: #f5f5f7; --card: #fff; --text: #111; --sub: #6b7280; --line: #e5e7eb;
       --accent: #2563eb; --chip: #e5e7eb; --ok: #15803d; --warn: #9ca3af;
+      --price: #dc2626; --best-bg: #fef2f2; --overlay: rgba(0,0,0,.35);
     }
     @media (prefers-color-scheme: dark) {
       :root { --bg: #000; --card: #1c1c1e; --text: #f3f4f6; --sub: #9ca3af; --line: #2c2c2e;
-              --accent: #60a5fa; --chip: #2c2c2e; --ok: #4ade80; --warn: #6b7280; }
+              --accent: #60a5fa; --chip: #2c2c2e; --ok: #4ade80; --warn: #6b7280;
+              --price: #f87171; --best-bg: #2a1414; --overlay: rgba(0,0,0,.6); }
     }
     [hidden] { display: none !important; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -33,15 +35,17 @@
       padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
       border-bottom: 1px solid var(--line);
     }
-    h1 { font-size: 22px; margin: 0 0 10px; }
+    .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    h1 { font-size: 22px; margin: 0; }
+    .icon-btn { border: 0; background: var(--chip); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
     form { display: flex; gap: 8px; }
-    input[type=search] {
+    input[type=search], input[inputmode=numeric] {
       flex: 1; min-width: 0; font-size: 16px; padding: 11px 14px; border-radius: 12px;
       border: 1px solid var(--line); background: var(--card); color: var(--text); outline: none;
     }
-    input[type=search]:focus { border-color: var(--accent); }
+    input:focus { border-color: var(--accent); }
     button { font: inherit; cursor: pointer; }
-    .search-btn { border: 0; border-radius: 12px; padding: 0 16px; background: var(--accent); color: #fff; font-weight: 600; }
+    .primary { border: 0; border-radius: 12px; padding: 0 16px; background: var(--accent); color: #fff; font-weight: 600; }
     .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
@@ -50,39 +54,98 @@
     }
     .chip[aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 600; }
     main { padding: 12px 16px 24px; }
-    .hint { color: var(--sub); text-align: center; padding: 32px 0 16px; font-size: 15px; line-height: 1.5; }
-    .section-title { font-size: 13px; color: var(--sub); margin: 4px 0 8px; display: flex; justify-content: space-between; }
+    .hint { color: var(--sub); text-align: center; padding: 28px 0 16px; font-size: 15px; line-height: 1.5; }
+    .section-title { font-size: 13px; color: var(--sub); margin: 4px 0 8px; display: flex; justify-content: space-between; gap: 8px; }
     .section-title button { border: 0; background: none; color: var(--sub); font-size: 13px; padding: 0; }
-    .recent { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .recent { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
     .recent button {
       border: 1px solid var(--line); background: var(--card); color: var(--text);
       border-radius: 999px; padding: 6px 12px; font-size: 14px;
     }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-    a.site {
-      display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card);
-      border-radius: 14px; color: inherit; text-decoration: none;
+
+    /* 메모한 상품 목록 */
+    .memo-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
+      padding: 12px 14px; background: var(--card); border: 0; border-radius: 14px; color: var(--text); text-align: left;
     }
-    a.site:active { opacity: .6; }
+    .memo-row .q { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .memo-row .best { font-size: 13px; color: var(--sub); white-space: nowrap; }
+    .memo-row .best b { color: var(--price); }
+
+    /* 최저가 요약 */
+    .summary {
+      background: var(--best-bg); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px;
+    }
+    .summary b { color: var(--price); font-size: 16px; }
+
+    /* 쇼핑몰 카드 */
+    li.site { display: flex; align-items: stretch; background: var(--card); border-radius: 14px; overflow: hidden; }
+    li.site.best { box-shadow: inset 0 0 0 2px var(--price); }
+    a.open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 6px 12px 14px; color: inherit; text-decoration: none; }
+    a.open:active, .memo-btn:active { opacity: .6; }
     .logo {
       width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center;
-      color: #fff; font-weight: 800; font-size: 15px;
+      color: #fff; font-weight: 800; font-size: 14px;
     }
     .info { flex: 1; min-width: 0; }
-    .name { font-size: 16px; font-weight: 600; }
+    .name { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .badge { font-size: 11px; font-weight: 700; color: #fff; background: var(--price); border-radius: 6px; padding: 2px 6px; }
     .sortnote { font-size: 12px; margin-top: 2px; }
     .sortnote.ok { color: var(--ok); }
     .sortnote.no { color: var(--warn); }
-    .arrow { color: var(--sub); font-size: 20px; }
+    .memo-btn {
+      flex: none; width: 108px; border: 0; border-left: 1px solid var(--line); background: none;
+      color: var(--sub); font-size: 13px; padding: 0 12px; text-align: right; line-height: 1.3;
+    }
+    .memo-btn.has { color: var(--price); font-weight: 700; font-size: 15px; }
+    .memo-btn small { display: block; font-weight: 400; font-size: 11px; color: var(--sub); }
+
+    /* 아래에서 올라오는 창 */
+    dialog {
+      border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 560px; max-height: 85vh;
+      border-radius: 18px 18px 0 0; background: var(--bg); color: var(--text);
+    }
+    dialog::backdrop { background: var(--overlay); }
+    .sheet { padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); }
+    .sheet h2 { font-size: 18px; margin: 0 0 4px; }
+    .sheet p { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
+    .row { display: flex; gap: 8px; }
+    .sheet-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .sheet-actions button { flex: 1; padding: 12px; border-radius: 12px; border: 0; font-weight: 600; }
+    .ghost { background: var(--chip); color: var(--text); }
+    .danger { background: none; color: var(--price); }
+
+    /* 설정 */
+    .settings-list { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
+    .set-row { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; padding: 8px 10px; }
+    .set-row .logo { width: 32px; height: 32px; font-size: 12px; border-radius: 8px; }
+    .set-row.off .logo, .set-row.off .set-name { opacity: .4; }
+    .set-name { flex: 1; font-weight: 600; }
+    .move { border: 0; background: var(--chip); color: var(--text); width: 32px; height: 32px; border-radius: 8px; font-size: 14px; }
+    .move:disabled { opacity: .3; }
+    .switch { position: relative; width: 46px; height: 28px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch span { position: absolute; inset: 0; background: var(--chip); border-radius: 999px; transition: .2s; }
+    .switch span::after {
+      content: ''; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+    }
+    .switch input:checked + span { background: #34c759; }
+    .switch input:checked + span::after { transform: translateX(18px); }
+    .empty { color: var(--sub); text-align: center; padding: 24px 0; font-size: 14px; }
     footer { color: var(--sub); font-size: 11px; text-align: center; padding: 8px 16px 20px; line-height: 1.5; }
   </style>
 </head>
 <body>
   <header>
-    <h1>최저가 찾기</h1>
+    <div class="top">
+      <h1>최저가 찾기</h1>
+      <button id="openSettings" class="icon-btn" type="button">⚙︎ 쇼핑몰 설정</button>
+    </div>
     <form id="form" role="search">
       <input id="q" type="search" placeholder="상품명을 입력하세요 (예: 에어팟 프로)" autocomplete="off" enterkeyhint="search" aria-label="검색어">
-      <button class="search-btn" type="submit">검색</button>
+      <button class="primary" type="submit">검색</button>
     </form>
     <div class="chips" role="group" aria-label="정렬">
       <button class="chip" data-sort="default" aria-pressed="false">기본순</button>
@@ -94,53 +157,227 @@
 
   <main>
     <div id="intro">
-      <p class="hint">상품명을 검색하면<br>쇼핑몰별 검색 결과로 바로 이동할 수 있어요.</p>
+      <p class="hint">상품명을 검색하면 쇼핑몰별 검색 결과로 바로 이동해요.<br>본 가격을 메모하면 어디가 제일 싼지 알려 드려요.</p>
       <div id="recentBox" hidden>
         <div class="section-title"><span>최근 검색어</span><button id="clearRecent" type="button">전체 삭제</button></div>
         <div id="recent" class="recent"></div>
       </div>
+      <div id="memoBox" hidden>
+        <div class="section-title"><span>가격 메모한 상품</span></div>
+        <ul id="memoList"></ul>
+      </div>
     </div>
     <div id="results" hidden>
       <div class="section-title"><span id="resultTitle"></span></div>
+      <div id="summary" class="summary" hidden></div>
       <ul id="list"></ul>
+      <p id="noSites" class="empty" hidden>켜진 쇼핑몰이 없어요. 위의 ‘쇼핑몰 설정’에서 켜 주세요.</p>
     </div>
   </main>
-  <footer>각 쇼핑몰의 검색 페이지로 이동합니다.<br>정렬을 지원하지 않는 쇼핑몰은 이동한 페이지에서 직접 정렬하세요.</footer>
+  <footer>각 쇼핑몰의 검색 페이지로 이동합니다. 정렬을 지원하지 않는 쇼핑몰은 이동한 페이지에서 직접 정렬하세요.<br>가격 메모와 설정은 이 폰에만 저장됩니다.</footer>
+
+  <!-- 가격 메모 창 -->
+  <dialog id="memoDialog">
+    <form method="dialog" class="sheet" id="memoForm">
+      <h2 id="memoTitle">가격 메모</h2>
+      <p id="memoSub"></p>
+      <div class="row">
+        <input id="memoInput" inputmode="numeric" placeholder="가격 (숫자만)" aria-label="가격" autocomplete="off">
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="danger" id="memoDelete">삭제</button>
+        <button type="button" class="ghost" id="memoCancel">취소</button>
+        <button type="submit" class="primary" id="memoSave">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 쇼핑몰 설정 창 -->
+  <dialog id="settingsDialog">
+    <div class="sheet">
+      <h2>쇼핑몰 설정</h2>
+      <p>스위치로 켜고 끄고, 화살표로 순서를 바꿔요.</p>
+      <div id="settingsList" class="settings-list"></div>
+      <div class="sheet-actions">
+        <button type="button" class="ghost" id="resetSettings">기본값으로</button>
+        <button type="button" class="primary" id="closeSettings">완료</button>
+      </div>
+    </div>
+  </dialog>
 
   <script>
     // ───────────────────────────────────────────────
     // 쇼핑몰 목록: 쇼핑몰을 추가·수정하려면 여기만 고치면 됩니다.
+    //  id:   바꾸지 않는 고유 이름 (설정·메모 저장에 쓰임)
     //  url:  검색 주소 ({q} 자리에 검색어가 들어감)
     //  sort: 정렬별로 주소 뒤에 붙일 값. 없으면 그 정렬은 지원하지 않는 것으로 표시
+    //  on:   처음 설치했을 때 켜져 있는지
     // ───────────────────────────────────────────────
     const SITES = [
-      { name: '쿠팡', color: '#e52528', short: 'C',
+      { id: 'coupang', name: '쿠팡', color: '#e52528', short: 'C', on: true,
         url: 'https://www.coupang.com/np/search?q={q}',
         sort: { low: 'sorter=salePriceAsc', high: 'sorter=salePriceDesc' } },
-      { name: '네이버쇼핑', color: '#03c75a', short: 'N',
+      { id: 'naver', name: '네이버쇼핑', color: '#03c75a', short: 'N', on: true,
         url: 'https://search.shopping.naver.com/search/all?query={q}',
         sort: { low: 'sort=price_asc', high: 'sort=price_dsc', review: 'sort=review' } },
-      { name: '11번가', color: '#ff0038', short: '11',
+      { id: '11st', name: '11번가', color: '#ff0038', short: '11', on: true,
         url: 'https://search.11st.co.kr/Search.tmall?kwd={q}',
         sort: { low: 'sortCd=L', high: 'sortCd=H' } },
-      { name: 'G마켓', color: '#00b140', short: 'G',
+      { id: 'gmarket', name: 'G마켓', color: '#00b140', short: 'G', on: true,
         url: 'https://browse.gmarket.co.kr/search?keyword={q}', sort: {} },
-      { name: '옥션', color: '#eb1c24', short: 'A',
+      { id: 'auction', name: '옥션', color: '#eb1c24', short: 'A', on: true,
         url: 'https://browse.auction.co.kr/search?keyword={q}', sort: {} },
-      { name: 'SSG.COM', color: '#111111', short: 'S',
+      { id: 'ssg', name: 'SSG.COM', color: '#111111', short: 'S', on: true,
         url: 'https://www.ssg.com/search.ssg?target=all&query={q}', sort: {} },
-      { name: '롯데ON', color: '#e60012', short: 'L',
+      { id: 'lotteon', name: '롯데ON', color: '#e60012', short: 'L', on: true,
         url: 'https://www.lotteon.com/search/search/search.ecn?render=search&platform=pc&q={q}', sort: {} },
-      { name: '다나와', color: '#1e64c8', short: 'D',
+      { id: 'danawa', name: '다나와', color: '#1e64c8', short: 'D', on: true,
         url: 'https://search.danawa.com/dsearch.php?query={q}', sort: {} },
+      // 아래는 처음엔 꺼져 있음 (설정에서 켜기)
+      { id: 'ohou', name: '오늘의집', color: '#35c5f0', short: '오', on: false,
+        url: 'https://ohou.se/search/index?query={q}', sort: {} },
+      { id: 'kurly', name: '컬리', color: '#5f0080', short: 'K', on: false,
+        url: 'https://www.kurly.com/search?sword={q}', sort: {} },
+      { id: 'musinsa', name: '무신사', color: '#000000', short: 'M', on: false,
+        url: 'https://www.musinsa.com/search/goods?keyword={q}', sort: {} },
+      { id: 'oliveyoung', name: '올리브영', color: '#9bce26', short: 'O', on: false,
+        url: 'https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query={q}', sort: {} },
+      { id: 'himart', name: '롯데하이마트', color: '#ed1c24', short: 'H', on: false,
+        url: 'https://www.e-himart.co.kr/app/search/totalSearch?query={q}', sort: {} },
+      { id: 'daiso', name: '다이소몰', color: '#e50012', short: 'Da', on: false,
+        url: 'https://www.daisomall.co.kr/ssn/search/Search?searchTerm={q}', sort: {} },
     ];
+    const SITE_BY_ID = Object.fromEntries(SITES.map((s) => [s.id, s]));
 
     const SORT_LABEL = { default: '기본순', low: '가격 낮은순', high: '가격 높은순', review: '리뷰 많은순' };
-    const RECENT_KEY = 'recentSearches';
+    const KEY = { recent: 'recentSearches', sort: 'sort', settings: 'siteSettings', memos: 'priceMemos' };
     const $ = (id) => document.getElementById(id);
-    const state = { query: '', sort: localStorage.getItem('sort') || 'low' };
+    const won = new Intl.NumberFormat('ko-KR');
+    const state = { query: '', sort: localStorage.getItem(KEY.sort) || 'low', memoSite: null };
     if (!SORT_LABEL[state.sort]) state.sort = 'low';
 
+    // ── 저장소 도우미 ──
+    function load(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    }
+    function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+    function el(tag, className, text) {
+      const e = document.createElement(tag);
+      if (className) e.className = className;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function makeLogo(site) {
+      const logo = el('div', 'logo', site.short);
+      logo.style.background = site.color;
+      return logo;
+    }
+
+    // ── 쇼핑몰 설정 (켜기/끄기, 순서) ──
+    function getSettings() {
+      const s = load(KEY.settings, {});
+      const known = (s.order || []).filter((id) => SITE_BY_ID[id]);
+      const order = [...known, ...SITES.map((x) => x.id).filter((id) => !known.includes(id))];
+      const enabled = {};
+      for (const site of SITES) enabled[site.id] = s.enabled?.[site.id] ?? site.on;
+      return { order, enabled };
+    }
+    function setSettings(s) { save(KEY.settings, s); }
+    function activeSites() {
+      const s = getSettings();
+      return s.order.filter((id) => s.enabled[id]).map((id) => SITE_BY_ID[id]);
+    }
+
+    function renderSettings() {
+      const s = getSettings();
+      const box = $('settingsList');
+      box.replaceChildren();
+      s.order.forEach((id, i) => {
+        const site = SITE_BY_ID[id];
+        const row = el('div', 'set-row' + (s.enabled[id] ? '' : ' off'));
+        const up = el('button', 'move', '▲');
+        up.type = 'button'; up.disabled = i === 0; up.setAttribute('aria-label', site.name + ' 위로');
+        const down = el('button', 'move', '▼');
+        down.type = 'button'; down.disabled = i === s.order.length - 1; down.setAttribute('aria-label', site.name + ' 아래로');
+        const sw = el('label', 'switch');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.checked = s.enabled[id]; cb.setAttribute('aria-label', site.name + ' 켜기');
+        sw.append(cb, el('span'));
+
+        up.addEventListener('click', () => moveSite(i, -1));
+        down.addEventListener('click', () => moveSite(i, 1));
+        cb.addEventListener('change', () => {
+          const cur = getSettings();
+          cur.enabled[id] = cb.checked;
+          setSettings(cur);
+          row.classList.toggle('off', !cb.checked);
+        });
+        row.append(makeLogo(site), el('div', 'set-name', site.name), up, down, sw);
+        box.append(row);
+      });
+    }
+    function moveSite(i, dir) {
+      const s = getSettings();
+      const j = i + dir;
+      if (j < 0 || j >= s.order.length) return;
+      [s.order[i], s.order[j]] = [s.order[j], s.order[i]];
+      setSettings(s);
+      renderSettings();
+    }
+
+    // ── 가격 메모 ──
+    const normQuery = (q) => q.trim().replace(/\s+/g, ' ').toLowerCase();
+    function getMemos() { return load(KEY.memos, {}); }
+    function memosFor(query) { return getMemos()[normQuery(query)]?.prices || {}; }
+    function setMemo(query, siteId, price) {
+      const all = getMemos();
+      const k = normQuery(query);
+      const entry = all[k] || { label: query.trim(), prices: {} };
+      if (price == null) delete entry.prices[siteId];
+      else entry.prices[siteId] = { price, at: Date.now() };
+      if (Object.keys(entry.prices).length) all[k] = entry; else delete all[k];
+      save(KEY.memos, all);
+    }
+    function cheapest(prices) {
+      let best = null;
+      for (const [id, m] of Object.entries(prices)) {
+        if (!SITE_BY_ID[id]) continue;
+        if (!best || m.price < best.price) best = { id, price: m.price };
+      }
+      return best;
+    }
+    const shortDate = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+    function openMemo(site) {
+      state.memoSite = site;
+      const cur = memosFor(state.query)[site.id];
+      $('memoTitle').textContent = `${site.name} 가격 메모`;
+      $('memoSub').textContent = `‘${state.query}’ 상품을 ${site.name}에서 본 가격을 적어 두세요.`;
+      $('memoInput').value = cur ? won.format(cur.price) : '';
+      $('memoDelete').hidden = !cur;
+      $('memoDialog').showModal();
+      setTimeout(() => $('memoInput').focus(), 50);
+    }
+    $('memoInput').addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 10);
+      e.target.value = digits ? won.format(Number(digits)) : '';
+    });
+    $('memoForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const n = Number($('memoInput').value.replace(/[^0-9]/g, ''));
+      if (!n) { $('memoInput').focus(); return; }
+      setMemo(state.query, state.memoSite.id, n);
+      $('memoDialog').close();
+      renderSites();
+    });
+    $('memoDelete').addEventListener('click', () => {
+      setMemo(state.query, state.memoSite.id, null);
+      $('memoDialog').close();
+      renderSites();
+    });
+    $('memoCancel').addEventListener('click', () => $('memoDialog').close());
+
+    // ── 검색 결과 ──
     function buildUrl(site, query, sort) {
       let url = site.url.replace('{q}', encodeURIComponent(query));
       const extra = site.sort[sort];
@@ -149,64 +386,107 @@
     }
 
     function renderSites() {
+      const sites = activeSites();
+      // 꺼 둔 쇼핑몰의 메모는 최저가 계산에서 뺌
+      const prices = Object.fromEntries(Object.entries(memosFor(state.query))
+        .filter(([id]) => sites.some((s) => s.id === id)));
+      const best = cheapest(prices);
       const list = $('list');
       list.replaceChildren();
-      for (const site of SITES) {
+
+      for (const site of sites) {
         const supported = state.sort === 'default' || Boolean(site.sort[state.sort]);
-        const a = document.createElement('a');
-        a.className = 'site';
+        const memo = prices[site.id];
+        const isBest = best && best.id === site.id && Object.keys(prices).length > 1;
+
+        const a = el('a', 'open');
         a.href = buildUrl(site, state.query, state.sort);
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-
-        const logo = document.createElement('div');
-        logo.className = 'logo';
-        logo.style.background = site.color;
-        logo.textContent = site.short;
-
-        const info = document.createElement('div');
-        info.className = 'info';
-        const name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = site.name;
-        const note = document.createElement('div');
-        note.className = 'sortnote ' + (supported ? 'ok' : 'no');
-        note.textContent = state.sort === 'default' ? '쇼핑몰 기본 정렬'
-          : supported ? `${SORT_LABEL[state.sort]}으로 열기` : '정렬은 이동한 페이지에서 선택';
-
-        const arrow = document.createElement('div');
-        arrow.className = 'arrow';
-        arrow.textContent = '›';
-
+        const info = el('div', 'info');
+        const name = el('div', 'name', site.name);
+        if (isBest) name.append(el('span', 'badge', '최저가'));
+        const note = el('div', 'sortnote ' + (supported ? 'ok' : 'no'),
+          state.sort === 'default' ? '쇼핑몰 기본 정렬'
+            : supported ? `${SORT_LABEL[state.sort]}으로 열기` : '정렬은 이동한 페이지에서 선택');
         info.append(name, note);
-        a.append(logo, info, arrow);
-        const li = document.createElement('li');
-        li.append(a);
+        a.append(makeLogo(site), info);
+
+        const btn = el('button', 'memo-btn' + (memo ? ' has' : ''));
+        btn.type = 'button';
+        if (memo) {
+          btn.textContent = won.format(memo.price) + '원';
+          btn.append(el('small', '', shortDate(memo.at) + ' 메모'));
+          btn.setAttribute('aria-label', `${site.name} 메모한 가격 ${won.format(memo.price)}원, 수정하기`);
+        } else {
+          btn.textContent = '+ 가격 메모';
+          btn.setAttribute('aria-label', `${site.name} 가격 메모하기`);
+        }
+        btn.addEventListener('click', () => openMemo(site));
+
+        const li = el('li', 'site' + (isBest ? ' best' : ''));
+        li.append(a, btn);
         list.append(li);
       }
+
+      // 최저가 요약
+      const summary = $('summary');
+      if (best) {
+        const count = Object.keys(prices).filter((id) => SITE_BY_ID[id]).length;
+        summary.replaceChildren(
+          document.createTextNode(count > 1 ? `메모한 ${count}곳 중 최저가: ${SITE_BY_ID[best.id].name} ` : `메모한 가격: ${SITE_BY_ID[best.id].name} `),
+          el('b', '', won.format(best.price) + '원'));
+        summary.hidden = false;
+      } else {
+        summary.hidden = true;
+      }
+
+      $('noSites').hidden = sites.length > 0;
       $('resultTitle').textContent = `'${state.query}' 검색 · ${SORT_LABEL[state.sort]}`;
       $('results').hidden = false;
       $('intro').hidden = true;
     }
 
-    // 최근 검색어 (이 폰에만 저장됨)
-    function getRecent() {
-      try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; }
-    }
+    // ── 첫 화면: 최근 검색어, 메모한 상품 ──
     function addRecent(q) {
-      const list = [q, ...getRecent().filter((x) => x !== q)].slice(0, 10);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+      const list = [q, ...load(KEY.recent, []).filter((x) => x !== q)].slice(0, 10);
+      save(KEY.recent, list);
     }
-    function renderRecent() {
-      const items = getRecent();
-      $('recentBox').hidden = !items.length;
-      $('recent').replaceChildren(...items.map((q) => {
-        const b = document.createElement('button');
+    function renderIntro() {
+      const recent = load(KEY.recent, []);
+      $('recentBox').hidden = !recent.length;
+      $('recent').replaceChildren(...recent.map((q) => {
+        const b = el('button', '', q);
         b.type = 'button';
-        b.textContent = q;
         b.addEventListener('click', () => search(q));
         return b;
       }));
+
+      const memos = Object.values(getMemos())
+        .map((m) => ({ ...m, best: cheapest(m.prices),
+                       last: Math.max(...Object.values(m.prices).map((p) => p.at)) }))
+        .filter((m) => m.best)
+        .sort((x, y) => y.last - x.last);
+      $('memoBox').hidden = !memos.length;
+      $('memoList').replaceChildren(...memos.map((m) => {
+        const b = el('button', 'memo-row');
+        b.type = 'button';
+        const best = el('span', 'best', SITE_BY_ID[m.best.id].name + ' ');
+        best.append(el('b', '', won.format(m.best.price) + '원'));
+        b.append(el('span', 'q', m.label), best);
+        b.addEventListener('click', () => search(m.label));
+        const li = el('li');
+        li.append(b);
+        return li;
+      }));
+    }
+
+    function showIntro() {
+      state.query = '';
+      $('results').hidden = true;
+      $('intro').hidden = false;
+      renderIntro();
+      history.replaceState(null, '', location.pathname);
     }
 
     function syncUrl() {
@@ -218,7 +498,7 @@
 
     function setSort(sort) {
       state.sort = sort;
-      localStorage.setItem('sort', sort);
+      localStorage.setItem(KEY.sort, sort);
       document.querySelectorAll('.chip').forEach((c) =>
         c.setAttribute('aria-pressed', String(c.dataset.sort === sort)));
     }
@@ -235,18 +515,9 @@
       window.scrollTo(0, 0);
     }
 
+    // ── 이벤트 ──
     $('form').addEventListener('submit', (e) => { e.preventDefault(); search($('q').value); });
-
-    // 검색어를 지우면 처음 화면(최근 검색어)으로
-    $('q').addEventListener('input', () => {
-      if (!$('q').value.trim()) {
-        state.query = '';
-        $('results').hidden = true;
-        $('intro').hidden = false;
-        renderRecent();
-        history.replaceState(null, '', location.pathname);
-      }
-    });
+    $('q').addEventListener('input', () => { if (!$('q').value.trim()) showIntro(); });
 
     document.querySelectorAll('.chip').forEach((chip) =>
       chip.addEventListener('click', () => {
@@ -254,15 +525,22 @@
         if (state.query) { syncUrl(); renderSites(); }
       }));
 
-    $('clearRecent').addEventListener('click', () => {
-      localStorage.removeItem(RECENT_KEY);
-      renderRecent();
-    });
+    $('clearRecent').addEventListener('click', () => { localStorage.removeItem(KEY.recent); renderIntro(); });
 
-    // 시작
+    $('openSettings').addEventListener('click', () => { renderSettings(); $('settingsDialog').showModal(); });
+    $('closeSettings').addEventListener('click', () => $('settingsDialog').close());
+    $('resetSettings').addEventListener('click', () => { localStorage.removeItem(KEY.settings); renderSettings(); });
+    $('settingsDialog').addEventListener('close', () => { if (state.query) renderSites(); });
+
+    // 창 바깥(어두운 부분)을 누르면 닫기
+    for (const d of [$('memoDialog'), $('settingsDialog')]) {
+      d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    }
+
+    // ── 시작 ──
     const init = new URLSearchParams(location.search);
     setSort(SORT_LABEL[init.get('sort')] ? init.get('sort') : state.sort);
-    renderRecent();
+    renderIntro();
     if (init.get('q')) search(init.get('q'));
   </script>
 </body>
